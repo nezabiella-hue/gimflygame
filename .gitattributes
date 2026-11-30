@@ -1,0 +1,19 @@
+* text=auto
+
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.webmanifest text eol=lf
+*.bat text eol=crlf
+
+*.png binary
+*.gif binary
+*.jpg binary
+*.jpeg binary
+*.mp3 binary
+*.wav binary
+*.aac binary
+*.woff binary
+*.woff2 binary

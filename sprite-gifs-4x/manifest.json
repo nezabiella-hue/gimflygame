@@ -1,0 +1,463 @@
+{
+  "generatedAt": "2026-11-30T17:49:23.135Z",
+  "source": "data.js",
+  "scale": 4,
+  "animationCount": 17,
+  "notes": [
+    "Repeated object definitions across GDevelop scenes are deduplicated.",
+    "Player and Player2 share the same animation art and are exported once as Player.",
+    "All showcase GIFs loop continuously, including attacks that play once in the game.",
+    "GIF frame delays use 10 ms precision, so source delays are rounded to the nearest 10 ms."
+  ],
+  "animations": [
+    {
+      "file": "bumblebaddy--bumblebaddyanims--3-frames.gif",
+      "object": "BumbleBaddy",
+      "animation": "BumbleBaddyAnims",
+      "direction": 0,
+      "frameCount": 3,
+      "sourceFrames": [
+        "BumbleBaddyAnims.png",
+        "BumbleBaddyAnims2.png",
+        "BumbleBaddyAnims3.png"
+      ],
+      "sourceSize": {
+        "width": 16,
+        "height": 16
+      },
+      "outputSize": {
+        "width": 64,
+        "height": 64
+      },
+      "sourceDelayMs": 125,
+      "gifDelayMs": 130,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "bumblebaddy--bumblebaddyanims--4-frames.gif",
+      "object": "BumbleBaddy",
+      "animation": "BumbleBaddyAnims",
+      "direction": 0,
+      "frameCount": 4,
+      "sourceFrames": [
+        "BumbleBaddyAnims.png",
+        "BumbleBaddyAnims2.png",
+        "BumbleBaddyAnims3.png",
+        "BumbleBaddyAnims4.png"
+      ],
+      "sourceSize": {
+        "width": 16,
+        "height": 16
+      },
+      "outputSize": {
+        "width": 64,
+        "height": 64
+      },
+      "sourceDelayMs": 125,
+      "gifDelayMs": 130,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--airfireball.gif",
+      "object": "Player",
+      "animation": "airFireball",
+      "direction": 0,
+      "frameCount": 8,
+      "sourceFrames": [
+        "Pixelfireball.png",
+        "Pixelfireball2.png",
+        "Pixelfireball3.png",
+        "Pixelfireball4.png",
+        "Pixelfireball5.png",
+        "Pixelfireball6.png",
+        "Pixelfireball7.png",
+        "Pixelfireball8.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 60,
+      "gifDelayMs": 60,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--airmelee.gif",
+      "object": "Player",
+      "animation": "airMelee",
+      "direction": 0,
+      "frameCount": 6,
+      "sourceFrames": [
+        "MageMelee.png",
+        "MageMelee2.png",
+        "MageMelee3.png",
+        "MageMelee4.png",
+        "MageMelee5.png",
+        "MageMelee6.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 45,
+      "gifDelayMs": 50,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--damagedmage.gif",
+      "object": "Player",
+      "animation": "damagedMage",
+      "direction": 0,
+      "frameCount": 4,
+      "sourceFrames": [
+        "damagedMage.png",
+        "damagedMage2.png",
+        "damagedMage3.png",
+        "damagedMage4.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 80,
+      "gifDelayMs": 80,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--fall.gif",
+      "object": "Player",
+      "animation": "fall",
+      "direction": 0,
+      "frameCount": 2,
+      "sourceFrames": [
+        "mageJump3.png",
+        "mageJump3.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 200,
+      "gifDelayMs": 200,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--idlemage.gif",
+      "object": "Player",
+      "animation": "idleMage",
+      "direction": 0,
+      "frameCount": 11,
+      "sourceFrames": [
+        "idleMage.png",
+        "idleMage2.png",
+        "idleMage3.png",
+        "idleMage4.png",
+        "idleMage5.png",
+        "idleMage6.png",
+        "idleMage7.png",
+        "idleMage8.png",
+        "idleMage9.png",
+        "idleMage10.png",
+        "idleMage11.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 125,
+      "gifDelayMs": 130,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--magedash.gif",
+      "object": "Player",
+      "animation": "mageDash",
+      "direction": 0,
+      "frameCount": 3,
+      "sourceFrames": [
+        "mageDash.png",
+        "mageDash2.png",
+        "mageDash3.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 60,
+      "gifDelayMs": 60,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--magedeath.gif",
+      "object": "Player",
+      "animation": "mageDeath",
+      "direction": 0,
+      "frameCount": 10,
+      "sourceFrames": [
+        "mageDeath.png",
+        "mageDeath2.png",
+        "mageDeath3.png",
+        "mageDeath4.png",
+        "mageDeath5.png",
+        "mageDeath6.png",
+        "mageDeath7.png",
+        "mageDeath8.png",
+        "mageDeath9.png",
+        "mageDeath10.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 80,
+      "gifDelayMs": 80,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--magejump.gif",
+      "object": "Player",
+      "animation": "mageJump",
+      "direction": 0,
+      "frameCount": 2,
+      "sourceFrames": [
+        "mageJump.png",
+        "mageJump2.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 200,
+      "gifDelayMs": 200,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--magerun.gif",
+      "object": "Player",
+      "animation": "mageRun",
+      "direction": 0,
+      "frameCount": 8,
+      "sourceFrames": [
+        "mageRun.png",
+        "mageRun2.png",
+        "mageRun3.png",
+        "mageRun4.png",
+        "mageRun5.png",
+        "mageRun6.png",
+        "mageRun7.png",
+        "mageRun8.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 80,
+      "gifDelayMs": 80,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--magewallslide.gif",
+      "object": "Player",
+      "animation": "mageWallSlide",
+      "direction": 0,
+      "frameCount": 2,
+      "sourceFrames": [
+        "mageWallSlide.png",
+        "mageWallSlide2.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 250,
+      "gifDelayMs": 250,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--melee.gif",
+      "object": "Player",
+      "animation": "melee",
+      "direction": 0,
+      "frameCount": 6,
+      "sourceFrames": [
+        "MageMelee.png",
+        "MageMelee2.png",
+        "MageMelee3.png",
+        "MageMelee4.png",
+        "MageMelee5.png",
+        "MageMelee6.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 45,
+      "gifDelayMs": 50,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--pixelfireball.gif",
+      "object": "Player",
+      "animation": "Pixelfireball",
+      "direction": 0,
+      "frameCount": 8,
+      "sourceFrames": [
+        "Pixelfireball.png",
+        "Pixelfireball2.png",
+        "Pixelfireball3.png",
+        "Pixelfireball4.png",
+        "Pixelfireball5.png",
+        "Pixelfireball6.png",
+        "Pixelfireball7.png",
+        "Pixelfireball8.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 60,
+      "gifDelayMs": 60,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "player--pixelgroundslam.gif",
+      "object": "Player",
+      "animation": "pixelGroundSlam",
+      "direction": 0,
+      "frameCount": 5,
+      "sourceFrames": [
+        "pixelGroundSlam.png",
+        "pixelGroundSlam2.png",
+        "pixelGroundSlam3.png",
+        "pixelGroundSlam4.png",
+        "pixelGroundSlam5.png"
+      ],
+      "sourceSize": {
+        "width": 64,
+        "height": 64
+      },
+      "outputSize": {
+        "width": 256,
+        "height": 256
+      },
+      "sourceDelayMs": 80,
+      "gifDelayMs": 80,
+      "sourceLooping": false,
+      "showcaseLooping": true
+    },
+    {
+      "file": "splooshy--splooshyanims--4-frames.gif",
+      "object": "Splooshy",
+      "animation": "SplooshyAnims",
+      "direction": 0,
+      "frameCount": 4,
+      "sourceFrames": [
+        "SplooshyAnims.png",
+        "SplooshyAnims2.png",
+        "SplooshyAnims3.png",
+        "SplooshyAnims4.png"
+      ],
+      "sourceSize": {
+        "width": 32,
+        "height": 32
+      },
+      "outputSize": {
+        "width": 128,
+        "height": 128
+      },
+      "sourceDelayMs": 125,
+      "gifDelayMs": 130,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    },
+    {
+      "file": "splooshy--splooshyanims--6-frames.gif",
+      "object": "Splooshy",
+      "animation": "SplooshyAnims",
+      "direction": 0,
+      "frameCount": 6,
+      "sourceFrames": [
+        "SplooshyAnims.png",
+        "SplooshyAnims2.png",
+        "SplooshyAnims3.png",
+        "SplooshyAnims4.png",
+        "SplooshyAnims5.png",
+        "SplooshyAnims6.png"
+      ],
+      "sourceSize": {
+        "width": 32,
+        "height": 32
+      },
+      "outputSize": {
+        "width": 128,
+        "height": 128
+      },
+      "sourceDelayMs": 125,
+      "gifDelayMs": 130,
+      "sourceLooping": true,
+      "showcaseLooping": true
+    }
+  ]
+}
