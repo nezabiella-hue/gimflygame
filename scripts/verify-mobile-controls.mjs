@@ -303,15 +303,12 @@ class FakeWindow extends FakeEventTarget {
     this.device = device;
     this.visualViewport = new FakeEventTarget();
     this.screen = {
-      orientation: {
-        get type() {
-          return device.width >= device.height ? "landscape-primary" : "portrait-primary";
-        },
-        get angle() {
-          return device.width >= device.height ? 90 : 0;
-        },
-      },
+      orientation: new FakeEventTarget(),
     };
+    Object.defineProperty(this.screen.orientation, "type", {
+      get: () => device.screenOrientationType ??
+        (device.width > device.height ? "landscape-primary" : "portrait-primary"),
+    });
     this.mediaQueries = new Map();
   }
 
@@ -678,9 +675,31 @@ assertEqual(controls.hidden, true, "Touch controls remain visible behind the por
 assertTokens(inputManager.held, [], "Rotating to portrait left an action held.");
 assertButtonReleased("left", "Portrait transition:");
 
+let starts = 0;
+controller.startWhenLandscape(() => { starts += 1; });
+assertEqual(starts, 0, "Level 1 started behind the portrait gate.");
+
+// A screen change can arrive before the layout and its media query update.
+device.screenOrientationType = "landscape-secondary";
+fakeWindow.screen.orientation.dispatchEvent({ type: "change" });
+assertEqual(rotateGate.hidden, true, "Screen rotation did not dismiss the stale portrait gate.");
+assertEqual(starts, 1, "Screen rotation did not start Level 1.");
+
+device.screenOrientationType = "portrait-primary";
+fakeWindow.screen.orientation.dispatchEvent({ type: "change" });
+assertEqual(rotateGate.hidden, false, "Returning to portrait did not restore the gate.");
+
+// Older Safari can report the turn via window.orientation first.
+fakeWindow.orientation = -90;
+fakeWindow.dispatchEvent({ type: "orientationchange" });
+assertEqual(rotateGate.hidden, true, "The legacy landscape angle left the gate visible.");
+delete fakeWindow.orientation;
+delete device.screenOrientationType;
+
 setViewport({ width: 1024, height: 768 });
 assertEqual(rotateGate.hidden, true, "Rotate gate stayed visible after returning to landscape.");
 assertEqual(controls.hidden, false, "Tablet landscape controls did not return.");
+assertEqual(starts, 1, "Rotating again restarted Level 1.");
 
 // Source structure: mobile affordances remain accessible and safe-area aware.
 const html = fs.readFileSync(projectFile("index.html"), "utf8");

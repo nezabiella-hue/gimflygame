@@ -280,11 +280,13 @@
 
         //Bind keyboards/mouse/touch events
         game.getRenderer().bindStandardEvents(game.getInputManager(), window, document);
-        gdjs.installCustomControls(game);
+        var controls = gdjs.installCustomControls(game);
 
         //Load all assets and start the game
         game.loadAllAssets(function() {
-            game.startGameLoop();
+            var start = function() { game.startGameLoop(); };
+            if (controls) controls.startWhenLandscape(start);
+            else start();
         });
     })();
 

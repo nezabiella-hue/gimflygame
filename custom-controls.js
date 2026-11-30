@@ -42,6 +42,7 @@
   });
 
   const STORY_SCENE = "TemplateLevel1";
+  const LEVEL_THEME = "Template Level Theme Loopable2.mp3";
   const STORY_TEXT =
     "Its a story about a scavenger in a\n" +
     "post apocalyptic neo-aztec ruins,\n" +
@@ -89,6 +90,9 @@
     const touchPoints = Number(navigator.maxTouchPoints || 0);
     const hasTouchEvent = "ontouchstart" in window;
     if (touchPoints < 1 && !hasTouchEvent) return false;
+    // An iPad can report a fine primary pointer when a trackpad is connected.
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && touchPoints > 1)) return true;
     if (typeof window.matchMedia !== "function") return touchPoints > 0;
     return (
       window.matchMedia("(pointer: coarse)").matches ||
@@ -340,6 +344,16 @@
     const inputManager = game.getInputManager();
     if (!canvas || !inputManager) return null;
 
+    const soundManager = game.getSoundManager?.();
+    if (soundManager && globalThis.Howler?.usingWebAudio) {
+      // GDevelop still owns the music channel, volume, and level transitions.
+      // Use Howler's Web Audio backend for the theme so playback can queue on
+      // its shared context while the browser is waiting for a player gesture.
+      const createSound = soundManager.createHowlerSound.bind(soundManager);
+      soundManager.createHowlerSound = (resource, music, ...settings) =>
+        createSound(resource, music && resource !== LEVEL_THEME, ...settings);
+    }
+
     // Each virtual key can be owned by several sources at once (for example,
     // two fingers on Jump or both Shift keys). The runtime sees one press on
     // the first owner and one release after the final owner lets go.
@@ -433,6 +447,7 @@
       const noMobileController = {
         isEnabled: false,
         setScene() {},
+        startWhenLandscape(start) { start(); },
         refresh() {},
         releaseAll: releaseAllVirtualKeys,
       };
@@ -451,8 +466,12 @@
       htmlRoot.classList.add("mobile-touch-device");
 
       let currentScene = "";
+      let pendingStart = null;
+      let rotationTimer;
       const activePointers = new Map();
       const pointersByAction = new Map();
+      const screenOrientation = window.screen?.orientation;
+      const viewport = window.visualViewport;
       const orientationQuery =
         typeof window.matchMedia === "function"
           ? window.matchMedia("(orientation: portrait)")
@@ -495,10 +514,17 @@
         releaseAllVirtualKeys();
       };
 
-      const isPortrait = () =>
-        orientationQuery
-          ? orientationQuery.matches
-          : Number(window.innerHeight || 0) > Number(window.innerWidth || 0);
+      const isPortrait = () => {
+        // On rotation, the layout media query can still report the old
+        // viewport while the screen or visual viewport has already changed.
+        if (window.innerWidth > window.innerHeight || viewport?.width > viewport?.height) {
+          return false;
+        }
+        if (screenOrientation?.type?.startsWith("landscape") || Math.abs(window.orientation) === 90) {
+          return false;
+        }
+        return orientationQuery?.matches ?? window.innerHeight >= window.innerWidth;
+      };
 
       const refresh = () => {
         const portrait = isPortrait();
@@ -510,6 +536,21 @@
         controls.setAttribute("aria-hidden", String(!showControls));
 
         if (!showControls) releaseAll();
+        if (!portrait && pendingStart) {
+          const start = pendingStart;
+          pendingStart = null;
+          start();
+        }
+      };
+
+      const refreshAfterRotation = () => {
+        refresh();
+        // Some mobile browsers publish the final dimensions after the event.
+        clearTimeout(rotationTimer);
+        rotationTimer = setTimeout(() => {
+          renderer.updateRendererSize?.();
+          refresh();
+        }, 250);
       };
 
       for (const button of buttons) {
@@ -559,10 +600,10 @@
       window.addEventListener("pointercancel", (event) => releasePointer(event.pointerId));
 
       window.addEventListener("resize", refresh);
-      window.addEventListener("orientationchange", refresh);
-      if (window.visualViewport && window.visualViewport.addEventListener) {
-        window.visualViewport.addEventListener("resize", refresh);
-      }
+      window.addEventListener("orientationchange", refreshAfterRotation);
+      window.addEventListener("pageshow", refreshAfterRotation);
+      screenOrientation?.addEventListener?.("change", refreshAfterRotation);
+      viewport?.addEventListener?.("resize", refresh);
       if (orientationQuery && orientationQuery.addEventListener) {
         orientationQuery.addEventListener("change", refresh);
       } else if (orientationQuery && orientationQuery.addListener) {
@@ -574,6 +615,10 @@
         isEnabled: true,
         setScene(sceneName) {
           currentScene = sceneName || "";
+          refresh();
+        },
+        startWhenLandscape(start) {
+          pendingStart = start;
           refresh();
         },
         refresh,

@@ -11,19 +11,20 @@ const projectRoot = resolve(scriptDirectory, "..");
 const reportsDirectory = join(projectRoot, "reports");
 const targetUrl = new URL(process.argv[2] || "http://127.0.0.1:8010/");
 const requestedProfile = process.argv[3] || "desktop";
-if (!["desktop", "mobile-landscape"].includes(requestedProfile)) {
+if (!["desktop", "mobile-landscape", "mobile-tablet"].includes(requestedProfile)) {
   throw new Error(
     `Unknown browser smoke profile ${JSON.stringify(requestedProfile)}. ` +
-      'Use "mobile-landscape" or omit the profile for the desktop smoke test.',
+      'Use "mobile-landscape", "mobile-tablet", or omit the profile for desktop.',
   );
 }
-const isMobileLandscape = requestedProfile === "mobile-landscape";
-const viewport = isMobileLandscape
-  ? { width: 844, height: 390 }
-  : { width: 1920, height: 1080 };
-const portraitViewport = { width: 390, height: 844 };
-const artifactStem = isMobileLandscape
-  ? "browser-smoke-dist-mobile-landscape"
+const isMobile = requestedProfile !== "desktop";
+const startsInPortrait = requestedProfile === "mobile-landscape";
+const viewport = startsInPortrait ? { width: 844, height: 390 }
+  : isMobile ? { width: 1024, height: 768 }
+    : { width: 1920, height: 1080 };
+const portraitViewport = { width: viewport.height, height: viewport.width };
+const artifactStem = isMobile
+  ? `browser-smoke-dist-${requestedProfile}`
   : "browser-smoke-dist";
 const reportPath = join(reportsDirectory, `${artifactStem}.json`);
 const initialScreenshotPath = join(
@@ -34,7 +35,7 @@ const levelScreenshotPath = join(
   reportsDirectory,
   `${artifactStem}-level1.png`,
 );
-const portraitScreenshotPath = isMobileLandscape
+const portraitScreenshotPath = isMobile
   ? join(reportsDirectory, `${artifactStem}-portrait-gate.png`)
   : null;
 
@@ -251,7 +252,6 @@ async function evaluate(client, expression) {
     expression,
     awaitPromise: true,
     returnByValue: true,
-    userGesture: true,
   });
   if (evaluation.exceptionDetails) {
     const description =
@@ -317,11 +317,13 @@ async function getRuntimeScenes(client) {
     functionDeclaration: `function () {
       return Array.from(this)
         .filter((game) => game && typeof game.getSceneStack === "function")
-        .map((game) => ({
-          scenes: game.getSceneStack().getAllSceneNames(),
-          current: game.getSceneStack().getCurrentScene()?.getName() || null,
-          paused: typeof game.isPaused === "function" ? game.isPaused() : null,
-        }));
+        .map((game) => {
+          const music = game.getSoundManager().getMusicOnChannel(1);
+          return {
+            current: game.getSceneStack().getCurrentScene()?.getName() || null,
+            music: music && { seek: music.getSeek(), volume: music.getVolume() },
+          };
+        });
     }`,
     returnByValue: true,
   });
@@ -340,6 +342,31 @@ async function waitForScene(client, predicate, timeoutMilliseconds, label) {
     timeoutMilliseconds,
     label,
   );
+}
+
+async function waitForLevelMusic(client, startingSeek) {
+  return waitForValue(
+    async () => (await getRuntimeScenes(client)).find((game) => game.current === "TemplateLevel1")?.music,
+    (music) => music?.volume > 0 && music.seek > startingSeek + 0.15,
+    8_000,
+    "the Level 1 music to advance after the first gameplay input",
+  );
+}
+
+function setViewport(client, { width, height }) {
+  return client.send("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: isMobile,
+    screenWidth: width,
+    screenHeight: height,
+    ...(isMobile ? {
+      screenOrientation: width > height
+        ? { type: "landscapePrimary", angle: 90 }
+        : { type: "portraitPrimary", angle: 0 },
+    } : {}),
+  });
 }
 
 async function captureScreenshot(client, path) {
@@ -556,7 +583,7 @@ try {
     "--mute-audio",
     "--no-default-browser-check",
     "--no-first-run",
-    "--autoplay-policy=no-user-gesture-required",
+    "--autoplay-policy=document-user-activation-required",
     `--remote-debugging-port=${debuggingPort}`,
     `--user-data-dir=${temporaryProfile}`,
     `--window-size=${viewport.width},${viewport.height}`,
@@ -639,18 +666,8 @@ try {
     client.send("Network.enable"),
     client.send("Log.enable"),
   ]);
-  await client.send("Emulation.setDeviceMetricsOverride", {
-    width: viewport.width,
-    height: viewport.height,
-    deviceScaleFactor: 1,
-    mobile: isMobileLandscape,
-    screenWidth: viewport.width,
-    screenHeight: viewport.height,
-    ...(isMobileLandscape
-      ? { screenOrientation: { type: "landscapePrimary", angle: 90 } }
-      : {}),
-  });
-  if (isMobileLandscape) {
+  await setViewport(client, startsInPortrait ? portraitViewport : viewport);
+  if (isMobile) {
     await client.send("Emulation.setTouchEmulationEnabled", {
       enabled: true,
       maxTouchPoints: 5,
@@ -673,6 +690,21 @@ try {
     ...initialSummary,
   };
 
+  if (startsInPortrait) {
+    await waitForValue(
+      () => getMobileUiSummary(client),
+      (ui) => ui.touchClass && !ui.gateHidden && ui.controlsHidden,
+      5_000,
+      "the rotate prompt on a fresh portrait visit",
+    );
+    if (await currentSceneName(client)) {
+      throw new Error("A scene started before the player rotated into landscape.");
+    }
+    report.checks.portraitLaunch = { passed: true };
+    await setViewport(client, viewport);
+    report.actions.push("Rotated the phone from portrait to landscape without tapping the screen");
+  }
+
   const initialScene = await waitForScene(
     client,
     (scene) => Boolean(scene),
@@ -692,7 +724,9 @@ try {
   await captureScreenshot(client, initialScreenshotPath);
 
   await delay(1_000);
-  if (isMobileLandscape) {
+  const beforeInput = (await getRuntimeScenes(client)).find((game) => game.current === "TemplateLevel1")?.music;
+  const startingSeek = beforeInput?.seek ?? 0;
+  if (isMobile) {
     const landscapeUi = await getMobileUiSummary(client);
     if (
       !landscapeUi.touchClass ||
@@ -705,6 +739,7 @@ try {
       );
     }
     await exerciseMobileMultitouch(client);
+    report.checks.levelMusic = { passed: true, ...await waitForLevelMusic(client, startingSeek) };
     report.actions.push("Exercised simultaneous Left + Jump touch controls");
     report.checks.mobileLandscapeUi = { passed: true, ...landscapeUi };
     report.checks.inputsExercised = {
@@ -713,15 +748,7 @@ try {
     };
     await captureScreenshot(client, levelScreenshotPath);
 
-    await client.send("Emulation.setDeviceMetricsOverride", {
-      width: portraitViewport.width,
-      height: portraitViewport.height,
-      deviceScaleFactor: 1,
-      mobile: true,
-      screenWidth: portraitViewport.width,
-      screenHeight: portraitViewport.height,
-      screenOrientation: { type: "portraitPrimary", angle: 0 },
-    });
+    await setViewport(client, portraitViewport);
     const portraitUi = await waitForValue(
       () => getMobileUiSummary(client),
       (summary) => summary && !summary.gateHidden && summary.controlsHidden,
@@ -732,15 +759,7 @@ try {
     report.checks.mobilePortraitGate = { passed: true, ...portraitUi };
     if (portraitScreenshotPath) await captureScreenshot(client, portraitScreenshotPath);
 
-    await client.send("Emulation.setDeviceMetricsOverride", {
-      width: viewport.width,
-      height: viewport.height,
-      deviceScaleFactor: 1,
-      mobile: true,
-      screenWidth: viewport.width,
-      screenHeight: viewport.height,
-      screenOrientation: { type: "landscapePrimary", angle: 90 },
-    });
+    await setViewport(client, viewport);
     const restoredUi = await waitForValue(
       () => getMobileUiSummary(client),
       (summary) => summary && summary.gateHidden && !summary.controlsHidden,
@@ -751,6 +770,7 @@ try {
     report.checks.mobileLandscapeRestored = { passed: true, ...restoredUi };
   } else {
     await clickGameCoordinate(client, 400, 700 / 3, "left");
+    report.checks.levelMusic = { passed: true, ...await waitForLevelMusic(client, startingSeek) };
     report.actions.push("Exercised melee with left mouse click");
     await clickGameCoordinate(client, 400, 700 / 3, "right");
     report.actions.push("Exercised fireball with right mouse click");
