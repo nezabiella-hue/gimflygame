@@ -37,7 +37,6 @@
       { keyCode: 17, location: 1 }, // Left Control
       { keyCode: INTERNAL_GROUND_SLAM_KEY_CODE },
     ],
-    heal: [{ keyCode: 76 }], // L
     interact: [{ keyCode: 40 }, { keyCode: 83 }], // Down + S
     pause: [{ keyCode: 27 }], // Escape
   });
@@ -124,6 +123,11 @@
 
   /** Apply mappings before RuntimeGame copies projectData into runtime state. */
   gdjs.applyCustomControlProjectData = function (projectData) {
+    // Open directly in Level 1. The original title, save-slot, and level-select
+    // scenes remain available to generated events, but are no longer shown at
+    // startup.
+    projectData.firstLayout = STORY_SCENE;
+
     const gameState = Array.isArray(projectData.variables)
       ? projectData.variables.find((variable) => variable.name === "gameState")
       : undefined;

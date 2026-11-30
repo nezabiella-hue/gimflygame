@@ -58,6 +58,10 @@ vm.runInContext(fs.readFileSync(projectFile("custom-controls.js"), "utf8"), proj
 const { gdjs } = projectContext;
 gdjs.applyCustomControlProjectData(gdjs.projectData);
 
+if (gdjs.projectData.firstLayout !== "TemplateLevel1") {
+  throw new Error("The game does not start directly in Level 1.");
+}
+
 const namedChild = (variable, name) =>
   variable.children.find((child) => child.name === name);
 const gameState = gdjs.projectData.variables.find((variable) => variable.name === "gameState");

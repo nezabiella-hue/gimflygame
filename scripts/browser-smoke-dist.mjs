@@ -26,9 +26,9 @@ const artifactStem = isMobileLandscape
   ? "browser-smoke-dist-mobile-landscape"
   : "browser-smoke-dist";
 const reportPath = join(reportsDirectory, `${artifactStem}.json`);
-const titleScreenshotPath = join(
+const initialScreenshotPath = join(
   reportsDirectory,
-  `${artifactStem}-title.png`,
+  `${artifactStem}-initial.png`,
 );
 const levelScreenshotPath = join(
   reportsDirectory,
@@ -439,6 +439,7 @@ async function getMobileUiSummary(client) {
         gateHidden: gate ? gate.hidden : null,
         left: buttonState("left"),
         jump: buttonState("jump"),
+        heal: buttonState("heal"),
       };
     })()`,
   );
@@ -513,7 +514,7 @@ const report = {
   httpErrors: [],
   browserStderr: [],
   screenshots: {
-    title: titleScreenshotPath,
+    initial: initialScreenshotPath,
     level1: levelScreenshotPath,
     portraitGate: portraitScreenshotPath,
   },
@@ -679,62 +680,16 @@ try {
     "the initial GDevelop scene",
   );
   report.scenes.initial = initialScene;
-  report.checks.titleScreen = {
-    passed: /title/i.test(initialScene),
+  report.checks.directStart = {
+    passed: initialScene === "TemplateLevel1",
     scene: initialScene,
   };
-  if (isMobileLandscape) {
-    const titleMobileUi = await getMobileUiSummary(client);
-    if (
-      !titleMobileUi.touchClass ||
-      !titleMobileUi.controlsHidden ||
-      !titleMobileUi.gateHidden
-    ) {
-      throw new Error(
-        `Mobile UI was not hidden correctly on the title screen: ${JSON.stringify(titleMobileUi)}`,
-      );
-    }
-    report.checks.mobileTitleUi = { passed: true, ...titleMobileUi };
-  }
-  await captureScreenshot(client, titleScreenshotPath);
-
-  await pressKey(client, " ", "Space", 32);
-  report.actions.push("Pressed Space on the title screen");
-  const slotScene = await waitForScene(
-    client,
-    (scene) => Boolean(scene && scene !== initialScene),
-    12_000,
-    "the save-slot scene after Space",
-  );
-  report.scenes.afterSpace = slotScene;
-
-  const saveSlotPoint = await clickGameCoordinate(client, 928 / 3, 350 / 3, "left");
-  report.actions.push(
-    `Clicked save slot at ${Math.round(saveSlotPoint.x)},${Math.round(saveSlotPoint.y)}`,
-  );
-  const levelSelectScene = await waitForScene(
-    client,
-    (scene) => Boolean(scene && scene !== slotScene),
-    12_000,
-    "the level-select scene after choosing a slot",
-  );
-  report.scenes.afterSlotClick = levelSelectScene;
-
-  const levelOnePoint = await clickGameCoordinate(client, 320, 416 / 3, "left");
-  report.actions.push(
-    `Clicked Level 1 at ${Math.round(levelOnePoint.x)},${Math.round(levelOnePoint.y)}`,
-  );
-  const levelScene = await waitForScene(
-    client,
-    (scene) => scene === "TemplateLevel1",
-    30_000,
-    "TemplateLevel1",
-  );
-  report.scenes.afterLevelClick = levelScene;
+  report.scenes.level1 = initialScene;
   report.checks.templateLevel1 = {
-    passed: levelScene === "TemplateLevel1",
-    scene: levelScene,
+    passed: initialScene === "TemplateLevel1",
+    scene: initialScene,
   };
+  await captureScreenshot(client, initialScreenshotPath);
 
   await delay(1_000);
   if (isMobileLandscape) {
@@ -742,7 +697,8 @@ try {
     if (
       !landscapeUi.touchClass ||
       landscapeUi.controlsHidden ||
-      !landscapeUi.gateHidden
+      !landscapeUi.gateHidden ||
+      landscapeUi.heal !== null
     ) {
       throw new Error(
         `Touch controls were not visible in landscape gameplay: ${JSON.stringify(landscapeUi)}`,
@@ -813,8 +769,8 @@ try {
   const errorConsoleMessages = report.consoleMessages.filter(
     (message) => message.type === "error" || message.type === "assert",
   );
-  if (!report.checks.titleScreen.passed) {
-    report.failures.push(`Expected a title scene, found ${initialScene}.`);
+  if (!report.checks.directStart.passed) {
+    report.failures.push(`Expected Level 1 to open directly, found ${initialScene}.`);
   }
   if (report.runtimeExceptions.length) {
     report.failures.push(`${report.runtimeExceptions.length} runtime exception(s).`);
@@ -868,7 +824,7 @@ if (!report.passed) {
   process.exitCode = 1;
 } else {
   console.log(`Browser smoke test passed. Report: ${reportPath}`);
-  console.log(`Title screenshot: ${titleScreenshotPath}`);
+  console.log(`Initial screenshot: ${initialScreenshotPath}`);
   console.log(`Level screenshot: ${levelScreenshotPath}`);
   if (portraitScreenshotPath) {
     console.log(`Portrait-gate screenshot: ${portraitScreenshotPath}`);

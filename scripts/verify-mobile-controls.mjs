@@ -368,7 +368,6 @@ const ACTION_KEYS = Object.freeze({
   fireball: ["75:0"],
   dash: ["16:1", "79:0"],
   slam: ["17:1", "73:0"],
-  heal: ["76:0"],
   interact: ["40:0", "83:0"],
   pause: ["27:0"],
 });
@@ -459,6 +458,11 @@ vm.runInContext(
 const { gdjs } = projectContext;
 assert(typeof gdjs.applyCustomControlProjectData === "function", "Project-data controls hook is missing.");
 gdjs.applyCustomControlProjectData(gdjs.projectData);
+assertEqual(
+  gdjs.projectData.firstLayout,
+  "TemplateLevel1",
+  "The game does not start directly in Level 1.",
+);
 
 const mobileLevel1 = gdjs.projectData.layouts.find(
   (layout) => layout.name === "TemplateLevel1",
@@ -640,10 +644,10 @@ pointerRelease("fireball", 141, "pointercancel");
 assertTokens(inputManager.held, [], "pointercancel left fireball held.");
 assertButtonReleased("fireball", "pointercancel:");
 
-pointerDown("heal", 142);
-pointerRelease("heal", 142, "lostpointercapture");
-assertTokens(inputManager.held, [], "lostpointercapture left heal held.");
-assertButtonReleased("heal", "lostpointercapture:");
+pointerDown("dash", 142);
+pointerRelease("dash", 142, "lostpointercapture");
+assertTokens(inputManager.held, [], "lostpointercapture left dash held.");
+assertButtonReleased("dash", "lostpointercapture:");
 
 // Window blur releases pointers and keyboard aliases together.
 pointerDown("left", 151);
@@ -700,6 +704,7 @@ assert(/aria-live=["'](?:assertive|polite)["']/i.test(html), "Rotate-device gate
 
 const htmlActions = [...html.matchAll(/data-mobile-action=["']([^"']+)["']/gi)].map((match) => match[1]);
 assertTokens(htmlActions, actionNames, "Touch-control markup has missing or duplicate actions.");
+assert(!htmlActions.includes("heal"), "The removed Heal touch control is still present.");
 for (const action of actionNames) {
   const buttonPattern = new RegExp(
     `<button\\b[^>]*data-mobile-action=["']${action}["'][^>]*aria-label=["'][^"']+["']|` +

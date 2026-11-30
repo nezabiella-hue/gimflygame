@@ -64,6 +64,30 @@ html.mobile-touch-device .mobile-controls:not([hidden]) {
   right: var(--mobile-safe-right);
   grid-template-columns: repeat(2, var(--mobile-control-size));
   grid-template-rows: repeat(3, var(--mobile-control-size));
+  grid-template-areas:
+    ". slam"
+    "fire dash"
+    "melee jump";
+}
+
+[data-mobile-action="slam"] {
+  grid-area: slam;
+}
+
+[data-mobile-action="fireball"] {
+  grid-area: fire;
+}
+
+[data-mobile-action="dash"] {
+  grid-area: dash;
+}
+
+[data-mobile-action="melee"] {
+  grid-area: melee;
+}
+
+[data-mobile-action="jump"] {
+  grid-area: jump;
 }
 
 .mobile-control-button {
