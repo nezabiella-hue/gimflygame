@@ -60,17 +60,28 @@
   };
   const CONTROLS_SIGN = {
     name: "ControlInstructions",
-    x: 20,
-    y: 196,
-    width: 212,
-    height: 76,
-    textX: 28,
-    textY: 204,
-    textWidth: 196,
-    textHeight: 60,
+    x: -386,
+    y: 132,
+    width: 152,
+    height: 112,
+    textX: -376,
+    textY: 142,
+    textWidth: 132,
+    textHeight: 92,
     zOrder: 201,
     textZOrder: 202,
   };
+
+  const DESKTOP_CONTROL_SIGN_TEXT =
+    "CONTROL RUNES\n" +
+    "A / D       MOVE\n" +
+    "SPACE       JUMP\n" +
+    "LEFT CLICK  ATTACK\n" +
+    "RIGHT CLICK FIRE\n" +
+    "SHIFT       DASH\n" +
+    "CTRL        SLAM\n" +
+    "L           HEAL\n" +
+    "ESC         PAUSE";
 
   let mobileControlsController = null;
 
@@ -85,11 +96,6 @@
       window.matchMedia("(hover: none)").matches
     );
   };
-
-  const controlSignText = () =>
-    isTouchFirstDevice()
-      ? "CONTROL RUNES\nLEFT: MOVE + USE\nRIGHT: FIGHT + JUMP\nHOLD TO COMBINE\nII: PAUSE"
-      : "CONTROL RUNES\nA/D: MOVE  SPACE: JUMP\nMOUSE: FIGHT  SHIFT: DASH\nCTRL: SLAM  L: HEAL\nESC: PAUSE";
 
   // GDevelop's generated fullscreen call intentionally ignores the returned
   // promise. Browsers reject it when a scene requests fullscreen without a
@@ -194,28 +200,32 @@
         });
       }
 
-      // Add a second, event-free GDevelop text object beside the story plaque.
-      // Keeping the copy in the scene layer makes it feel like a physical ruin
-      // sign and lets it scroll away naturally after the opening area.
+      // Touch devices already have labeled controls over the game. Keep this
+      // world-space legend desktop-only so the mobile opening stays clear.
+      if (isTouchFirstDevice()) continue;
+
+      // Add a second, event-free GDevelop text object at the upper-left of the
+      // opening area. The vertical key/value layout is quicker to scan while
+      // keeping the sign clear of the story plaque and HUD.
       if (!(layout.objects || []).some((object) => object.name === CONTROLS_SIGN.name)) {
-        const signText = controlSignText();
+        const signText = DESKTOP_CONTROL_SIGN_TEXT;
         const controlObject = JSON.parse(JSON.stringify(instructions));
         Object.assign(controlObject, {
           name: CONTROLS_SIGN.name,
           persistentUuid: "8d15db19-15a4-4d41-8e3d-15ac73f3c520",
           bold: true,
-          characterSize: 8,
+          characterSize: 7,
           string: signText,
-          textAlignment: "center",
+          textAlignment: "left",
           color: { r: 238, g: 226, b: 174 },
         });
         Object.assign(controlObject.content, {
           bold: true,
-          characterSize: 8,
+          characterSize: 7,
           color: "238;226;174",
           isOutlineEnabled: true,
           isShadowEnabled: true,
-          lineHeight: 11,
+          lineHeight: 10,
           outlineColor: "32;21;12",
           outlineThickness: 1,
           shadowAngle: 45,
@@ -224,7 +234,7 @@
           shadowDistance: 1,
           shadowOpacity: 180,
           text: signText,
-          textAlignment: "center",
+          textAlignment: "left",
           verticalTextAlignment: "top",
         });
         layout.objects.push(controlObject);
@@ -310,11 +320,13 @@
     const storyPlaque = createNeoAztecPlaque(STORY_PLAQUE, "NeoAztecStoryPlaque");
     renderer.addRendererObject(storyPlaque, STORY_PLAQUE.zOrder);
 
-    const controlsPlaque = createNeoAztecPlaque(
-      CONTROLS_SIGN,
-      "NeoAztecControlInstructionsPlaque"
-    );
-    renderer.addRendererObject(controlsPlaque, CONTROLS_SIGN.zOrder);
+    if (!isTouchFirstDevice()) {
+      const controlsPlaque = createNeoAztecPlaque(
+        CONTROLS_SIGN,
+        "NeoAztecControlInstructionsPlaque"
+      );
+      renderer.addRendererObject(controlsPlaque, CONTROLS_SIGN.zOrder);
+    }
   });
 
   /** Install desktop aliases and a source-aware mobile input bridge. */

@@ -79,6 +79,16 @@ const controlsObject = level1.objects.find((object) => object.name === "ControlI
 const controlsInstance = level1.instances.find(
   (instance) => instance.name === "ControlInstructions"
 );
+const expectedDesktopControls =
+  "CONTROL RUNES\n" +
+  "A / D       MOVE\n" +
+  "SPACE       JUMP\n" +
+  "LEFT CLICK  ATTACK\n" +
+  "RIGHT CLICK FIRE\n" +
+  "SHIFT       DASH\n" +
+  "CTRL        SLAM\n" +
+  "L           HEAL\n" +
+  "ESC         PAUSE";
 if (storyObject.string !== expectedStory || storyObject.content.text !== expectedStory) {
   throw new Error("The story plaque copy was not applied to TemplateLevel1.");
 }
@@ -92,19 +102,22 @@ if (
 }
 if (
   !controlsObject ||
-  !controlsObject.string.startsWith("CONTROL RUNES\nA/D: MOVE") ||
-  controlsObject.content.text !== controlsObject.string
+  controlsObject.string !== expectedDesktopControls ||
+  controlsObject.content.text !== expectedDesktopControls ||
+  controlsObject.characterSize !== 7 ||
+  controlsObject.textAlignment !== "left"
 ) {
-  throw new Error("The desktop control-rune sign copy was not added to Level 1.");
+  throw new Error("The readable desktop control-rune legend was not added to Level 1.");
 }
 if (
   !controlsInstance ||
-  controlsInstance.x !== 28 ||
-  controlsInstance.y !== 204 ||
-  controlsInstance.width !== 196 ||
+  controlsInstance.x !== -376 ||
+  controlsInstance.y !== 142 ||
+  controlsInstance.width !== 132 ||
+  controlsInstance.height !== 92 ||
   controlsInstance.zOrder !== 202
 ) {
-  throw new Error("The control-rune sign is not positioned beside the story plaque.");
+  throw new Error("The control-rune legend is not positioned at the upper-left start area.");
 }
 for (const sceneName of ["Template", "StarterLevel"]) {
   const layout = gdjs.projectData.layouts.find((candidate) => candidate.name === sceneName);

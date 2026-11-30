@@ -460,6 +460,34 @@ const { gdjs } = projectContext;
 assert(typeof gdjs.applyCustomControlProjectData === "function", "Project-data controls hook is missing.");
 gdjs.applyCustomControlProjectData(gdjs.projectData);
 
+const mobileLevel1 = gdjs.projectData.layouts.find(
+  (layout) => layout.name === "TemplateLevel1",
+);
+assert(
+  !mobileLevel1.objects.some((object) => object.name === "ControlInstructions") &&
+    !mobileLevel1.instances.some((instance) => instance.name === "ControlInstructions"),
+  "Desktop control-rune text was added to the mobile scene.",
+);
+
+const mobilePlaques = [];
+for (const callback of sceneLoadedCallbacks) {
+  callback({
+    getName: () => "TemplateLevel1",
+    getLayer: () => ({
+      getRenderer: () => ({
+        addRendererObject(rendererObject, zOrder) {
+          mobilePlaques.push([rendererObject.name, zOrder]);
+        },
+      }),
+    }),
+  });
+}
+assertEqual(
+  JSON.stringify(mobilePlaques),
+  JSON.stringify([["NeoAztecStoryPlaque", 199]]),
+  "The desktop control-rune plaque was rendered on mobile.",
+);
+
 let currentScene = "TitleScreen";
 const inputManager = new RecordingInputManager();
 const game = {
