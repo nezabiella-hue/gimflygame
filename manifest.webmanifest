@@ -3,7 +3,7 @@
   "short_name": "Advanced Pixel Platformer Template",
   "id": "com.ArnikGameDev.AdvancedPixelPlatformerTemplate",
   "description": "",
-  "orientation": "any",
+  "orientation": "landscape",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "black",

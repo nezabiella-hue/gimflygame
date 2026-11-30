@@ -10,16 +10,33 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
 const reportsDirectory = join(projectRoot, "reports");
 const targetUrl = new URL(process.argv[2] || "http://127.0.0.1:8010/");
-const viewport = { width: 1920, height: 1080 };
-const reportPath = join(reportsDirectory, "browser-smoke-dist.json");
+const requestedProfile = process.argv[3] || "desktop";
+if (!["desktop", "mobile-landscape"].includes(requestedProfile)) {
+  throw new Error(
+    `Unknown browser smoke profile ${JSON.stringify(requestedProfile)}. ` +
+      'Use "mobile-landscape" or omit the profile for the desktop smoke test.',
+  );
+}
+const isMobileLandscape = requestedProfile === "mobile-landscape";
+const viewport = isMobileLandscape
+  ? { width: 844, height: 390 }
+  : { width: 1920, height: 1080 };
+const portraitViewport = { width: 390, height: 844 };
+const artifactStem = isMobileLandscape
+  ? "browser-smoke-dist-mobile-landscape"
+  : "browser-smoke-dist";
+const reportPath = join(reportsDirectory, `${artifactStem}.json`);
 const titleScreenshotPath = join(
   reportsDirectory,
-  "browser-smoke-dist-title.png",
+  `${artifactStem}-title.png`,
 );
 const levelScreenshotPath = join(
   reportsDirectory,
-  "browser-smoke-dist-level1.png",
+  `${artifactStem}-level1.png`,
 );
+const portraitScreenshotPath = isMobileLandscape
+  ? join(reportsDirectory, `${artifactStem}-portrait-gate.png`)
+  : null;
 
 if (!/^https?:$/.test(targetUrl.protocol)) {
   throw new Error(`The preview URL must use HTTP or HTTPS: ${targetUrl.href}`);
@@ -378,6 +395,89 @@ async function clickMouse(client, x, y, button = "left") {
   });
 }
 
+async function gameCoordinateToViewport(client, gameX, gameY) {
+  return evaluate(
+    client,
+    `(() => {
+      const canvas = document.querySelector("canvas");
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: rect.left + (${Number(gameX)} / 640) * rect.width,
+        y: rect.top + (${Number(gameY)} / 360) * rect.height,
+      };
+    })()`,
+  );
+}
+
+async function clickGameCoordinate(client, gameX, gameY, button = "left") {
+  const point = await gameCoordinateToViewport(client, gameX, gameY);
+  if (!point) throw new Error("Could not translate game coordinates without a canvas.");
+  await clickMouse(client, point.x, point.y, button);
+  return point;
+}
+
+async function getMobileUiSummary(client) {
+  return evaluate(
+    client,
+    `(() => {
+      const controls = document.getElementById("mobile-controls");
+      const gate = document.getElementById("rotate-device-gate");
+      const buttonState = (action) => {
+        const button = document.querySelector('[data-mobile-action="' + action + '"]');
+        if (!button) return null;
+        const rect = button.getBoundingClientRect();
+        return {
+          pressed: button.getAttribute("aria-pressed") === "true",
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      };
+      return {
+        touchClass: document.documentElement.classList.contains("mobile-touch-device"),
+        controlsHidden: controls ? controls.hidden : null,
+        gateHidden: gate ? gate.hidden : null,
+        left: buttonState("left"),
+        jump: buttonState("jump"),
+      };
+    })()`,
+  );
+}
+
+async function exerciseMobileMultitouch(client) {
+  const before = await getMobileUiSummary(client);
+  if (!before?.left || !before?.jump) {
+    throw new Error("Mobile Left/Jump buttons were not found.");
+  }
+
+  const leftTouch = { x: before.left.x, y: before.left.y, id: 1 };
+  const jumpTouch = { x: before.jump.x, y: before.jump.y, id: 2 };
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [leftTouch],
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [leftTouch, jumpTouch],
+  });
+  await delay(160);
+
+  const held = await getMobileUiSummary(client);
+  if (!held.left?.pressed || !held.jump?.pressed) {
+    throw new Error("Left and Jump did not register together as multi-touch input.");
+  }
+
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await delay(120);
+  const released = await getMobileUiSummary(client);
+  if (released.left?.pressed || released.jump?.pressed) {
+    throw new Error("Mobile controls stayed pressed after touchEnd.");
+  }
+}
+
 function serializeRemoteValue(argument) {
   if (Object.hasOwn(argument, "value")) return argument.value;
   if (argument.unserializableValue) return argument.unserializableValue;
@@ -400,6 +500,7 @@ await mkdir(reportsDirectory, { recursive: true });
 const report = {
   generatedAt: new Date().toISOString(),
   targetUrl: targetUrl.href,
+  profile: requestedProfile,
   viewport,
   browser: null,
   checks: {},
@@ -414,6 +515,7 @@ const report = {
   screenshots: {
     title: titleScreenshotPath,
     level1: levelScreenshotPath,
+    portraitGate: portraitScreenshotPath,
   },
   failures: [],
   passed: false,
@@ -540,8 +642,19 @@ try {
     width: viewport.width,
     height: viewport.height,
     deviceScaleFactor: 1,
-    mobile: false,
+    mobile: isMobileLandscape,
+    screenWidth: viewport.width,
+    screenHeight: viewport.height,
+    ...(isMobileLandscape
+      ? { screenOrientation: { type: "landscapePrimary", angle: 90 } }
+      : {}),
   });
+  if (isMobileLandscape) {
+    await client.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+  }
   await client.send("Page.navigate", { url: targetUrl.href });
 
   const initialSummary = await waitForValue(
@@ -570,6 +683,19 @@ try {
     passed: /title/i.test(initialScene),
     scene: initialScene,
   };
+  if (isMobileLandscape) {
+    const titleMobileUi = await getMobileUiSummary(client);
+    if (
+      !titleMobileUi.touchClass ||
+      !titleMobileUi.controlsHidden ||
+      !titleMobileUi.gateHidden
+    ) {
+      throw new Error(
+        `Mobile UI was not hidden correctly on the title screen: ${JSON.stringify(titleMobileUi)}`,
+      );
+    }
+    report.checks.mobileTitleUi = { passed: true, ...titleMobileUi };
+  }
   await captureScreenshot(client, titleScreenshotPath);
 
   await pressKey(client, " ", "Space", 32);
@@ -582,8 +708,10 @@ try {
   );
   report.scenes.afterSpace = slotScene;
 
-  await clickMouse(client, 928, 350, "left");
-  report.actions.push("Clicked save slot at 928,350");
+  const saveSlotPoint = await clickGameCoordinate(client, 928 / 3, 350 / 3, "left");
+  report.actions.push(
+    `Clicked save slot at ${Math.round(saveSlotPoint.x)},${Math.round(saveSlotPoint.y)}`,
+  );
   const levelSelectScene = await waitForScene(
     client,
     (scene) => Boolean(scene && scene !== slotScene),
@@ -592,8 +720,10 @@ try {
   );
   report.scenes.afterSlotClick = levelSelectScene;
 
-  await clickMouse(client, 960, 416, "left");
-  report.actions.push("Clicked Level 1 at 960,416");
+  const levelOnePoint = await clickGameCoordinate(client, 320, 416 / 3, "left");
+  report.actions.push(
+    `Clicked Level 1 at ${Math.round(levelOnePoint.x)},${Math.round(levelOnePoint.y)}`,
+  );
   const levelScene = await waitForScene(
     client,
     (scene) => scene === "TemplateLevel1",
@@ -607,21 +737,78 @@ try {
   };
 
   await delay(1_000);
-  await clickMouse(client, 1200, 700, "left");
-  report.actions.push("Exercised melee with left mouse click");
-  await clickMouse(client, 1200, 700, "right");
-  report.actions.push("Exercised fireball with right mouse click");
-  await pressKey(client, "Shift", "ShiftLeft", 16, 180);
-  report.actions.push("Exercised dash with left Shift");
-  await pressKey(client, "Control", "ControlLeft", 17, 180);
-  report.actions.push("Exercised ground slam with left Ctrl");
-  await delay(1_000);
-  await captureScreenshot(client, levelScreenshotPath);
+  if (isMobileLandscape) {
+    const landscapeUi = await getMobileUiSummary(client);
+    if (
+      !landscapeUi.touchClass ||
+      landscapeUi.controlsHidden ||
+      !landscapeUi.gateHidden
+    ) {
+      throw new Error(
+        `Touch controls were not visible in landscape gameplay: ${JSON.stringify(landscapeUi)}`,
+      );
+    }
+    await exerciseMobileMultitouch(client);
+    report.actions.push("Exercised simultaneous Left + Jump touch controls");
+    report.checks.mobileLandscapeUi = { passed: true, ...landscapeUi };
+    report.checks.inputsExercised = {
+      passed: true,
+      controls: ["multi-touch Left", "multi-touch Jump"],
+    };
+    await captureScreenshot(client, levelScreenshotPath);
 
-  report.checks.inputsExercised = {
-    passed: true,
-    controls: ["left mouse", "right mouse", "ShiftLeft", "ControlLeft"],
-  };
+    await client.send("Emulation.setDeviceMetricsOverride", {
+      width: portraitViewport.width,
+      height: portraitViewport.height,
+      deviceScaleFactor: 1,
+      mobile: true,
+      screenWidth: portraitViewport.width,
+      screenHeight: portraitViewport.height,
+      screenOrientation: { type: "portraitPrimary", angle: 0 },
+    });
+    const portraitUi = await waitForValue(
+      () => getMobileUiSummary(client),
+      (summary) => summary && !summary.gateHidden && summary.controlsHidden,
+      5_000,
+      "the portrait rotation gate",
+    );
+    report.actions.push("Rotated emulated phone to portrait");
+    report.checks.mobilePortraitGate = { passed: true, ...portraitUi };
+    if (portraitScreenshotPath) await captureScreenshot(client, portraitScreenshotPath);
+
+    await client.send("Emulation.setDeviceMetricsOverride", {
+      width: viewport.width,
+      height: viewport.height,
+      deviceScaleFactor: 1,
+      mobile: true,
+      screenWidth: viewport.width,
+      screenHeight: viewport.height,
+      screenOrientation: { type: "landscapePrimary", angle: 90 },
+    });
+    const restoredUi = await waitForValue(
+      () => getMobileUiSummary(client),
+      (summary) => summary && summary.gateHidden && !summary.controlsHidden,
+      5_000,
+      "landscape touch controls after rotation",
+    );
+    report.actions.push("Rotated emulated phone back to landscape");
+    report.checks.mobileLandscapeRestored = { passed: true, ...restoredUi };
+  } else {
+    await clickGameCoordinate(client, 400, 700 / 3, "left");
+    report.actions.push("Exercised melee with left mouse click");
+    await clickGameCoordinate(client, 400, 700 / 3, "right");
+    report.actions.push("Exercised fireball with right mouse click");
+    await pressKey(client, "Shift", "ShiftLeft", 16, 180);
+    report.actions.push("Exercised dash with left Shift");
+    await pressKey(client, "Control", "ControlLeft", 17, 180);
+    report.actions.push("Exercised ground slam with left Ctrl");
+    await delay(1_000);
+    await captureScreenshot(client, levelScreenshotPath);
+    report.checks.inputsExercised = {
+      passed: true,
+      controls: ["left mouse", "right mouse", "ShiftLeft", "ControlLeft"],
+    };
+  }
 
   const errorConsoleMessages = report.consoleMessages.filter(
     (message) => message.type === "error" || message.type === "assert",
@@ -683,4 +870,7 @@ if (!report.passed) {
   console.log(`Browser smoke test passed. Report: ${reportPath}`);
   console.log(`Title screenshot: ${titleScreenshotPath}`);
   console.log(`Level screenshot: ${levelScreenshotPath}`);
+  if (portraitScreenshotPath) {
+    console.log(`Portrait-gate screenshot: ${portraitScreenshotPath}`);
+  }
 }

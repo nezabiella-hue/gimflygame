@@ -318,6 +318,9 @@ const headers = `# Hashed media can be cached forever; changed files receive a n
 /custom-controls.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/mobile-controls.css
+  Cache-Control: public, max-age=0, must-revalidate
+
 /manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
 

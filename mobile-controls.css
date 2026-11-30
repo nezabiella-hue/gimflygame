@@ -1,0 +1,356 @@
+:root {
+  --mobile-ui-ink: #10160f;
+  --mobile-ui-moss: #253629;
+  --mobile-ui-moss-light: #405437;
+  --mobile-ui-earth: #4b301c;
+  --mobile-ui-gold: #c6a44a;
+  --mobile-ui-ram: #a9c93c;
+  --mobile-ui-text: #eee2ae;
+  --mobile-safe-top: max(10px, env(safe-area-inset-top, 0px));
+  --mobile-safe-right: max(10px, env(safe-area-inset-right, 0px));
+  --mobile-safe-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --mobile-safe-left: max(10px, env(safe-area-inset-left, 0px));
+  --mobile-control-size: clamp(50px, 15vh, 64px);
+  --mobile-control-size: clamp(50px, 15dvh, 64px);
+  --mobile-control-gap: clamp(5px, 1.5vh, 9px);
+  --mobile-control-gap: clamp(5px, 1.5dvh, 9px);
+  --mobile-utility-size: clamp(42px, 12vh, 52px);
+  --mobile-utility-size: clamp(42px, 12dvh, 52px);
+}
+
+.mobile-game-ui,
+.mobile-controls,
+.rotate-device-gate {
+  display: none;
+}
+
+html.mobile-touch-device .mobile-game-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.mobile-touch-device .mobile-controls:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.mobile-control-cluster {
+  position: absolute;
+  bottom: var(--mobile-safe-bottom);
+  display: grid;
+  gap: var(--mobile-control-gap);
+  pointer-events: none;
+}
+
+.mobile-control-cluster--movement {
+  left: var(--mobile-safe-left);
+  grid-template-columns: repeat(2, var(--mobile-control-size));
+  grid-template-areas:
+    "use use"
+    "left right";
+  justify-items: center;
+  align-items: end;
+}
+
+.mobile-control-cluster--actions {
+  right: var(--mobile-safe-right);
+  grid-template-columns: repeat(2, var(--mobile-control-size));
+  grid-template-rows: repeat(3, var(--mobile-control-size));
+}
+
+.mobile-control-button {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--mobile-control-size);
+  height: var(--mobile-control-size);
+  margin: 0;
+  padding: 3px;
+  border: 2px solid var(--mobile-ui-gold);
+  border-radius: 7px;
+  outline: 2px solid #302412;
+  outline: 2px solid color-mix(in srgb, var(--mobile-ui-earth) 92%, black);
+  background:
+    linear-gradient(135deg, rgba(169, 201, 60, 0.22), transparent 42%),
+    linear-gradient(180deg, rgba(64, 84, 55, 0.88), rgba(16, 22, 15, 0.9));
+  color: var(--mobile-ui-text);
+  box-shadow:
+    inset 0 0 0 2px rgba(16, 22, 15, 0.72),
+    inset 0 3px 0 rgba(238, 226, 174, 0.13),
+    3px 4px 0 rgba(12, 16, 10, 0.56);
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: clamp(9px, 2.5vh, 13px);
+  font-size: clamp(9px, 2.5dvh, 13px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-shadow: 1px 1px 0 #20150c;
+  opacity: 0.72;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-control-button::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  transform: translate(-4px, -4px) rotate(45deg);
+  background: var(--mobile-ui-ram);
+  box-shadow: 0 0 0 1px #302412;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.mobile-control-button:focus-visible {
+  outline-color: var(--mobile-ui-ram);
+  opacity: 0.95;
+}
+
+.mobile-control-button.is-pressed,
+.mobile-control-button[aria-pressed="true"] {
+  transform: translate(2px, 2px);
+  border-color: #d9ef72;
+  background:
+    linear-gradient(135deg, rgba(217, 239, 114, 0.45), transparent 46%),
+    linear-gradient(180deg, rgba(72, 101, 52, 0.96), rgba(31, 47, 27, 0.96));
+  box-shadow:
+    inset 0 0 0 2px rgba(16, 22, 15, 0.72),
+    inset 0 0 12px rgba(169, 201, 60, 0.3),
+    1px 2px 0 rgba(12, 16, 10, 0.62);
+  color: #fff7c8;
+  opacity: 1;
+}
+
+.mobile-control-button--primary {
+  border-color: #d0b64e;
+  opacity: 0.82;
+}
+
+.mobile-control-button--jump {
+  background:
+    linear-gradient(135deg, rgba(217, 239, 114, 0.28), transparent 44%),
+    linear-gradient(180deg, rgba(65, 89, 48, 0.94), rgba(22, 35, 20, 0.94));
+}
+
+.mobile-control-button--utility {
+  width: var(--mobile-utility-size);
+  height: var(--mobile-utility-size);
+  align-self: center;
+  justify-self: center;
+  border-color: #9da44a;
+  font-size: clamp(8px, 2.15vh, 11px);
+  font-size: clamp(8px, 2.15dvh, 11px);
+}
+
+.mobile-control-button--use {
+  grid-area: use;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.mobile-control-button--left {
+  grid-area: left;
+}
+
+.mobile-control-button--right {
+  grid-area: right;
+}
+
+.mobile-control-button--direction .mobile-control-icon {
+  display: inline-block;
+  font-size: clamp(20px, 6.5vh, 30px);
+  font-size: clamp(20px, 6.5dvh, 30px);
+  transform: translateY(-1px);
+}
+
+.mobile-control-button--use .mobile-control-icon {
+  font-size: clamp(10px, 3vh, 15px);
+  font-size: clamp(10px, 3dvh, 15px);
+}
+
+.mobile-control-button--pause {
+  position: absolute;
+  /* The game coin counter occupies the top-right HUD corner. */
+  top: calc(var(--mobile-safe-top) + clamp(42px, 12vh, 54px));
+  top: calc(var(--mobile-safe-top) + clamp(42px, 12dvh, 54px));
+  right: var(--mobile-safe-right);
+  width: clamp(38px, 10vh, 46px);
+  width: clamp(38px, 10dvh, 46px);
+  height: clamp(38px, 10vh, 46px);
+  height: clamp(38px, 10dvh, 46px);
+  font-size: clamp(11px, 3vh, 15px);
+  font-size: clamp(11px, 3dvh, 15px);
+  letter-spacing: 0.12em;
+}
+
+html.mobile-touch-device .rotate-device-gate:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding:
+    calc(20px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(circle at center, rgba(37, 54, 41, 0.9), rgba(8, 12, 8, 0.98) 68%),
+    #080c08;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.rotate-device-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(86vw, 380px);
+  padding: 24px 22px 21px;
+  border: 3px solid var(--mobile-ui-earth);
+  border-radius: 9px;
+  outline: 2px solid var(--mobile-ui-gold);
+  outline-offset: -7px;
+  background: var(--mobile-ui-moss);
+  color: var(--mobile-ui-text);
+  box-shadow:
+    7px 9px 0 rgba(0, 0, 0, 0.46),
+    inset 0 0 0 10px rgba(16, 22, 15, 0.34);
+  font-family: "Courier New", ui-monospace, monospace;
+  text-align: center;
+  text-shadow: 2px 2px 0 #20150c;
+}
+
+.rotate-device-card::before,
+.rotate-device-card::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  width: 34px;
+  height: 2px;
+  background: var(--mobile-ui-ram);
+  box-shadow: 0 46px 0 var(--mobile-ui-ram);
+  opacity: 0.75;
+}
+
+.rotate-device-card::before {
+  left: 13px;
+}
+
+.rotate-device-card::after {
+  right: 13px;
+}
+
+.rotate-device-glyph {
+  position: relative;
+  width: 88px;
+  height: 72px;
+  margin: 0 auto 10px;
+}
+
+.rotate-device-phone {
+  position: absolute;
+  left: 29px;
+  top: 6px;
+  box-sizing: border-box;
+  width: 30px;
+  height: 54px;
+  border: 4px solid var(--mobile-ui-text);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px var(--mobile-ui-ink);
+  transform: rotate(-18deg);
+}
+
+.rotate-device-phone::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  bottom: 2px;
+  width: 6px;
+  height: 2px;
+  background: var(--mobile-ui-ram);
+}
+
+.rotate-device-arrow {
+  position: absolute;
+  right: 1px;
+  bottom: -4px;
+  color: var(--mobile-ui-ram);
+  font-family: Arial, sans-serif;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rotate-device-title {
+  margin: 0 0 9px;
+  color: #e9d67b;
+  font-size: clamp(17px, 5vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.045em;
+}
+
+.rotate-device-copy {
+  margin: 0;
+  font-size: clamp(12px, 3.5vw, 16px);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+@media (min-height: 540px) and (pointer: coarse),
+  (min-height: 540px) and (hover: none) {
+  :root {
+    --mobile-control-size: clamp(68px, 10vh, 84px);
+    --mobile-control-size: clamp(68px, 10dvh, 84px);
+    --mobile-control-gap: clamp(8px, 1.5vh, 13px);
+    --mobile-control-gap: clamp(8px, 1.5dvh, 13px);
+    --mobile-utility-size: clamp(56px, 8vh, 68px);
+    --mobile-utility-size: clamp(56px, 8dvh, 68px);
+  }
+
+  .mobile-control-button {
+    border-width: 3px;
+    border-radius: 9px;
+    font-size: clamp(12px, 1.9vh, 16px);
+    font-size: clamp(12px, 1.9dvh, 16px);
+  }
+
+  .mobile-control-button--utility {
+    font-size: clamp(10px, 1.55vh, 13px);
+    font-size: clamp(10px, 1.55dvh, 13px);
+  }
+
+  .mobile-control-button--pause {
+    width: clamp(48px, 7vh, 60px);
+    width: clamp(48px, 7dvh, 60px);
+    height: clamp(48px, 7vh, 60px);
+    height: clamp(48px, 7dvh, 60px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rotate-device-phone {
+    animation: rotate-device-hint 2.4s ease-in-out infinite;
+  }
+
+  @keyframes rotate-device-hint {
+    0%, 22% { transform: rotate(-18deg); }
+    55%, 78% { transform: rotate(72deg); }
+    100% { transform: rotate(-18deg); }
+  }
+}

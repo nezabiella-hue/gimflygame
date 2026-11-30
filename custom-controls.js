@@ -13,6 +13,35 @@
   const INTERNAL_DASH_KEY_CODE = 79; // O
   const INTERNAL_GROUND_SLAM_KEY_CODE = 73; // I
 
+  const GAMEPLAY_SCENES = new Set([
+    "Template",
+    "StarterLevel",
+    "TemplateLevel1",
+    "TemplateLevel2",
+    "TemplateLevel3",
+  ]);
+
+  const MOBILE_ACTION_KEYS = Object.freeze({
+    left: [{ keyCode: 65 }, { keyCode: 37 }], // A + Left
+    right: [{ keyCode: 68 }, { keyCode: 39 }], // D + Right
+    jump: [{ keyCode: 32 }, { keyCode: 87 }, { keyCode: 38 }], // Space + W + Up
+    melee: [{ keyCode: INTERNAL_MELEE_KEY_CODE }],
+    fireball: [{ keyCode: INTERNAL_FIREBALL_KEY_CODE }],
+    // Emit both the readable modifier mapping and the original action key so
+    // current and older save slots respond to the same touch control.
+    dash: [
+      { keyCode: 16, location: 1 }, // Left Shift
+      { keyCode: INTERNAL_DASH_KEY_CODE },
+    ],
+    slam: [
+      { keyCode: 17, location: 1 }, // Left Control
+      { keyCode: INTERNAL_GROUND_SLAM_KEY_CODE },
+    ],
+    heal: [{ keyCode: 76 }], // L
+    interact: [{ keyCode: 40 }, { keyCode: 83 }], // Down + S
+    pause: [{ keyCode: 27 }], // Escape
+  });
+
   const STORY_SCENE = "TemplateLevel1";
   const STORY_TEXT =
     "Its a story about a scavenger in a\n" +
@@ -29,6 +58,58 @@
     zOrder: 199,
     textZOrder: 200,
   };
+  const CONTROLS_SIGN = {
+    name: "ControlInstructions",
+    x: 20,
+    y: 196,
+    width: 212,
+    height: 76,
+    textX: 28,
+    textY: 204,
+    textWidth: 196,
+    textHeight: 60,
+    zOrder: 201,
+    textZOrder: 202,
+  };
+
+  let mobileControlsController = null;
+
+  const isTouchFirstDevice = () => {
+    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+    const touchPoints = Number(navigator.maxTouchPoints || 0);
+    const hasTouchEvent = "ontouchstart" in window;
+    if (touchPoints < 1 && !hasTouchEvent) return false;
+    if (typeof window.matchMedia !== "function") return touchPoints > 0;
+    return (
+      window.matchMedia("(pointer: coarse)").matches ||
+      window.matchMedia("(hover: none)").matches
+    );
+  };
+
+  const controlSignText = () =>
+    isTouchFirstDevice()
+      ? "CONTROL RUNES\nLEFT: MOVE + USE\nRIGHT: FIGHT + JUMP\nHOLD TO COMBINE\nII: PAUSE"
+      : "CONTROL RUNES\nA/D: MOVE  SPACE: JUMP\nMOUSE: FIGHT  SHIFT: DASH\nCTRL: SLAM  L: HEAL\nESC: PAUSE";
+
+  // GDevelop's generated fullscreen call intentionally ignores the returned
+  // promise. Browsers reject it when a scene requests fullscreen without a
+  // fresh user gesture, so attach a quiet rejection handler while preserving
+  // successful fullscreen requests made from actual taps/clicks.
+  const rootElement =
+    typeof document !== "undefined" ? document.documentElement : null;
+  if (
+    rootElement &&
+    typeof rootElement.requestFullscreen === "function" &&
+    !rootElement.__codelampFullscreenGuard
+  ) {
+    const requestFullscreen = rootElement.requestFullscreen;
+    rootElement.requestFullscreen = function (...args) {
+      const request = requestFullscreen.apply(this, args);
+      if (request && typeof request.catch === "function") request.catch(() => {});
+      return request;
+    };
+    rootElement.__codelampFullscreenGuard = true;
+  }
 
   const findNamedChild = (variable, name) =>
     variable && Array.isArray(variable.children)
@@ -112,16 +193,66 @@
           zOrder: STORY_PLAQUE.textZOrder,
         });
       }
+
+      // Add a second, event-free GDevelop text object beside the story plaque.
+      // Keeping the copy in the scene layer makes it feel like a physical ruin
+      // sign and lets it scroll away naturally after the opening area.
+      if (!(layout.objects || []).some((object) => object.name === CONTROLS_SIGN.name)) {
+        const signText = controlSignText();
+        const controlObject = JSON.parse(JSON.stringify(instructions));
+        Object.assign(controlObject, {
+          name: CONTROLS_SIGN.name,
+          persistentUuid: "8d15db19-15a4-4d41-8e3d-15ac73f3c520",
+          bold: true,
+          characterSize: 8,
+          string: signText,
+          textAlignment: "center",
+          color: { r: 238, g: 226, b: 174 },
+        });
+        Object.assign(controlObject.content, {
+          bold: true,
+          characterSize: 8,
+          color: "238;226;174",
+          isOutlineEnabled: true,
+          isShadowEnabled: true,
+          lineHeight: 11,
+          outlineColor: "32;21;12",
+          outlineThickness: 1,
+          shadowAngle: 45,
+          shadowBlurRadius: 0,
+          shadowColor: "12;16;10",
+          shadowDistance: 1,
+          shadowOpacity: 180,
+          text: signText,
+          textAlignment: "center",
+          verticalTextAlignment: "top",
+        });
+        layout.objects.push(controlObject);
+
+        const controlInstance = {
+          angle: 0,
+          customSize: true,
+          height: CONTROLS_SIGN.textHeight,
+          layer: "",
+          name: CONTROLS_SIGN.name,
+          persistentUuid: "f421cdac-7276-48d0-bb50-48576df0c1aa",
+          width: CONTROLS_SIGN.textWidth,
+          x: CONTROLS_SIGN.textX,
+          y: CONTROLS_SIGN.textY,
+          zOrder: CONTROLS_SIGN.textZOrder,
+          numberProperties: [],
+          stringProperties: [],
+          initialVariables: [],
+        };
+        layout.instances.push(controlInstance);
+      }
     }
   };
 
-  /** Draw the story plaque behind Instructions1 on the base gameplay layer. */
-  gdjs.registerRuntimeSceneLoadedCallback((runtimeScene) => {
-    if (runtimeScene.getName() !== STORY_SCENE || typeof PIXI === "undefined") return;
-
-    const { x, y, width, height, zOrder } = STORY_PLAQUE;
+  const createNeoAztecPlaque = (config, name) => {
+    const { x, y, width, height } = config;
     const plaque = new PIXI.Graphics();
-    plaque.name = "NeoAztecStoryPlaque";
+    plaque.name = name;
 
     // Soft world-space shadow, then a dark moss/obsidian face.
     plaque.beginFill(0x10160f, 0.58);
@@ -168,41 +299,82 @@
     ]);
     plaque.endFill();
 
-    runtimeScene.getLayer("").getRenderer().addRendererObject(plaque, zOrder);
+    return plaque;
+  };
+
+  /** Draw native world-space plaques at the opening of Level 1. */
+  gdjs.registerRuntimeSceneLoadedCallback((runtimeScene) => {
+    if (runtimeScene.getName() !== STORY_SCENE || typeof PIXI === "undefined") return;
+
+    const renderer = runtimeScene.getLayer("").getRenderer();
+    const storyPlaque = createNeoAztecPlaque(STORY_PLAQUE, "NeoAztecStoryPlaque");
+    renderer.addRendererObject(storyPlaque, STORY_PLAQUE.zOrder);
+
+    const controlsPlaque = createNeoAztecPlaque(
+      CONTROLS_SIGN,
+      "NeoAztecControlInstructionsPlaque"
+    );
+    renderer.addRendererObject(controlsPlaque, CONTROLS_SIGN.zOrder);
   });
 
-  /** Install mouse-to-action and right-Ctrl aliases after standard events. */
+  /** Install desktop aliases and a source-aware mobile input bridge. */
   gdjs.installCustomControls = function (game) {
     const renderer = game.getRenderer();
     const canvas = renderer.getCanvas ? renderer.getCanvas() : document.querySelector("canvas");
     const inputManager = game.getInputManager();
-    if (!canvas || !inputManager) return;
+    if (!canvas || !inputManager) return null;
 
-    const heldVirtualKeys = new Set();
+    // Each virtual key can be owned by several sources at once (for example,
+    // two fingers on Jump or both Shift keys). The runtime sees one press on
+    // the first owner and one release after the final owner lets go.
+    const virtualKeys = new Map();
+    const tokenFor = (keyCode, location = 0) => `${keyCode}:${location}`;
+
+    const pressVirtualKey = (keyCode, location = 0, source = "unknown") => {
+      const token = tokenFor(keyCode, location);
+      let virtualKey = virtualKeys.get(token);
+      if (!virtualKey) {
+        virtualKey = { keyCode, location, sources: new Set() };
+        virtualKeys.set(token, virtualKey);
+      }
+      if (virtualKey.sources.has(source)) return;
+      const wasReleased = virtualKey.sources.size === 0;
+      virtualKey.sources.add(source);
+      if (wasReleased) inputManager.onKeyPressed(keyCode, location);
+    };
+
+    const releaseVirtualKey = (keyCode, location = 0, source = "unknown") => {
+      const token = tokenFor(keyCode, location);
+      const virtualKey = virtualKeys.get(token);
+      if (!virtualKey || !virtualKey.sources.delete(source)) return;
+      if (virtualKey.sources.size > 0) return;
+      virtualKeys.delete(token);
+      inputManager.onKeyReleased(keyCode, location);
+    };
+
+    const releaseSource = (source) => {
+      for (const virtualKey of Array.from(virtualKeys.values())) {
+        releaseVirtualKey(virtualKey.keyCode, virtualKey.location, source);
+      }
+    };
+
+    const releaseAllVirtualKeys = () => {
+      for (const virtualKey of Array.from(virtualKeys.values())) {
+        virtualKeys.delete(tokenFor(virtualKey.keyCode, virtualKey.location));
+        inputManager.onKeyReleased(virtualKey.keyCode, virtualKey.location);
+      }
+    };
+
     const mouseButtonToKeyCode = new Map([
       [0, INTERNAL_MELEE_KEY_CODE],
       [2, INTERNAL_FIREBALL_KEY_CODE],
     ]);
 
-    const pressVirtualKey = (keyCode, location = 0) => {
-      const token = `${keyCode}:${location}`;
-      if (heldVirtualKeys.has(token)) return;
-      heldVirtualKeys.add(token);
-      inputManager.onKeyPressed(keyCode, location);
-    };
-
-    const releaseVirtualKey = (keyCode, location = 0) => {
-      const token = `${keyCode}:${location}`;
-      if (!heldVirtualKeys.has(token)) return;
-      heldVirtualKeys.delete(token);
-      inputManager.onKeyReleased(keyCode, location);
-    };
-
     canvas.addEventListener("mousedown", (event) => {
       const keyCode = mouseButtonToKeyCode.get(event.button);
       if (keyCode === undefined) return;
       event.preventDefault();
-      pressVirtualKey(keyCode);
+      pressVirtualKey(keyCode, 0, `mouse:${event.button}`);
     });
 
     // Listen on window so releasing outside the canvas cannot leave an attack
@@ -211,33 +383,217 @@
       const keyCode = mouseButtonToKeyCode.get(event.button);
       if (keyCode === undefined) return;
       event.preventDefault();
-      releaseVirtualKey(keyCode);
+      releaseVirtualKey(keyCode, 0, `mouse:${event.button}`);
     });
 
     document.addEventListener("keydown", (event) => {
       if (event.repeat) return;
       if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
-        pressVirtualKey(INTERNAL_DASH_KEY_CODE);
+        pressVirtualKey(INTERNAL_DASH_KEY_CODE, 0, `keyboard:${event.code}`);
       }
       if (event.code === "ControlLeft" || event.code === "ControlRight") {
-        pressVirtualKey(INTERNAL_GROUND_SLAM_KEY_CODE);
+        pressVirtualKey(
+          INTERNAL_GROUND_SLAM_KEY_CODE,
+          0,
+          `keyboard:${event.code}`
+        );
       }
     });
 
     document.addEventListener("keyup", (event) => {
       if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
-        releaseVirtualKey(INTERNAL_DASH_KEY_CODE);
+        releaseVirtualKey(INTERNAL_DASH_KEY_CODE, 0, `keyboard:${event.code}`);
       }
       if (event.code === "ControlLeft" || event.code === "ControlRight") {
-        releaseVirtualKey(INTERNAL_GROUND_SLAM_KEY_CODE);
+        releaseVirtualKey(
+          INTERNAL_GROUND_SLAM_KEY_CODE,
+          0,
+          `keyboard:${event.code}`
+        );
       }
     });
 
-    window.addEventListener("blur", () => {
-      for (const token of Array.from(heldVirtualKeys)) {
-        const [keyCode, location] = token.split(":").map(Number);
-        releaseVirtualKey(keyCode, location);
+    const createMobileController = () => {
+      const noMobileController = {
+        isEnabled: false,
+        setScene() {},
+        refresh() {},
+        releaseAll: releaseAllVirtualKeys,
+      };
+      if (!isTouchFirstDevice()) return noMobileController;
+
+      const htmlRoot = document.documentElement;
+      const controls = document.getElementById("mobile-controls");
+      const rotateGate = document.getElementById("rotate-device-gate");
+      const buttons = Array.from(
+        document.querySelectorAll("[data-mobile-action]")
+      );
+      if (!htmlRoot || !controls || !rotateGate || buttons.length === 0) {
+        return noMobileController;
       }
+
+      htmlRoot.classList.add("mobile-touch-device");
+
+      let currentScene = "";
+      const activePointers = new Map();
+      const pointersByAction = new Map();
+      const orientationQuery =
+        typeof window.matchMedia === "function"
+          ? window.matchMedia("(orientation: portrait)")
+          : null;
+
+      const setButtonPressed = (button, pressed) => {
+        button.classList.toggle("is-pressed", pressed);
+        button.setAttribute("aria-pressed", String(pressed));
+      };
+
+      const updateActionPressedState = (action) => {
+        const pressed = (pointersByAction.get(action) || new Set()).size > 0;
+        for (const button of buttons) {
+          if (button.dataset.mobileAction === action) {
+            setButtonPressed(button, pressed);
+          }
+        }
+      };
+
+      const releasePointer = (pointerId) => {
+        const pointer = activePointers.get(pointerId);
+        if (!pointer) return;
+        activePointers.delete(pointerId);
+        releaseSource(pointer.source);
+
+        const actionPointers = pointersByAction.get(pointer.action);
+        if (actionPointers) {
+          actionPointers.delete(pointerId);
+          if (actionPointers.size === 0) pointersByAction.delete(pointer.action);
+        }
+        updateActionPressedState(pointer.action);
+      };
+
+      const releaseAll = () => {
+        for (const pointerId of Array.from(activePointers.keys())) {
+          releasePointer(pointerId);
+        }
+        for (const button of buttons) setButtonPressed(button, false);
+        pointersByAction.clear();
+        releaseAllVirtualKeys();
+      };
+
+      const isPortrait = () =>
+        orientationQuery
+          ? orientationQuery.matches
+          : Number(window.innerHeight || 0) > Number(window.innerWidth || 0);
+
+      const refresh = () => {
+        const portrait = isPortrait();
+        const showControls = !portrait && GAMEPLAY_SCENES.has(currentScene);
+
+        rotateGate.hidden = !portrait;
+        rotateGate.setAttribute("aria-hidden", String(!portrait));
+        controls.hidden = !showControls;
+        controls.setAttribute("aria-hidden", String(!showControls));
+
+        if (!showControls) releaseAll();
+      };
+
+      for (const button of buttons) {
+        const action = button.dataset.mobileAction;
+        const keys = MOBILE_ACTION_KEYS[action];
+        if (!keys) continue;
+        setButtonPressed(button, false);
+
+        button.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (activePointers.has(event.pointerId)) return;
+
+          const source = `touch:${event.pointerId}`;
+          activePointers.set(event.pointerId, { action, source });
+          if (!pointersByAction.has(action)) pointersByAction.set(action, new Set());
+          pointersByAction.get(action).add(event.pointerId);
+          updateActionPressedState(action);
+
+          if (button.setPointerCapture) {
+            try {
+              button.setPointerCapture(event.pointerId);
+            } catch (_error) {
+              // Some older WebViews expose the API without supporting capture.
+            }
+          }
+          for (const key of keys) {
+            pressVirtualKey(key.keyCode, key.location || 0, source);
+          }
+        });
+
+        const finishPointer = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          releasePointer(event.pointerId);
+        };
+        button.addEventListener("pointerup", finishPointer);
+        button.addEventListener("pointercancel", finishPointer);
+        button.addEventListener("lostpointercapture", finishPointer);
+        button.addEventListener("contextmenu", (event) => event.preventDefault());
+        button.addEventListener("dragstart", (event) => event.preventDefault());
+      }
+
+      // Pointer capture is widely supported, but the window listeners make
+      // releases reliable in older Android WebViews as well.
+      window.addEventListener("pointerup", (event) => releasePointer(event.pointerId));
+      window.addEventListener("pointercancel", (event) => releasePointer(event.pointerId));
+
+      window.addEventListener("resize", refresh);
+      window.addEventListener("orientationchange", refresh);
+      if (window.visualViewport && window.visualViewport.addEventListener) {
+        window.visualViewport.addEventListener("resize", refresh);
+      }
+      if (orientationQuery && orientationQuery.addEventListener) {
+        orientationQuery.addEventListener("change", refresh);
+      } else if (orientationQuery && orientationQuery.addListener) {
+        orientationQuery.addListener(refresh);
+      }
+
+      refresh();
+      return {
+        isEnabled: true,
+        setScene(sceneName) {
+          currentScene = sceneName || "";
+          refresh();
+        },
+        refresh,
+        releaseAll,
+      };
+    };
+
+    const controller = createMobileController();
+    mobileControlsController = controller;
+
+    const releaseEverything = () => controller.releaseAll();
+    window.addEventListener("blur", releaseEverything);
+    window.addEventListener("pagehide", releaseEverything);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") releaseEverything();
     });
+
+    return controller;
   };
+
+  const setMobileControlsScene = (runtimeScene) => {
+    if (mobileControlsController) {
+      mobileControlsController.setScene(runtimeScene ? runtimeScene.getName() : "");
+    }
+  };
+
+  // Scene-stack callbacks keep the HUD out of menus and release held inputs
+  // before a pause or scene transition. Resume restores it to gameplay.
+  gdjs.registerRuntimeSceneLoadedCallback(setMobileControlsScene);
+  if (gdjs.registerRuntimeScenePausedCallback) {
+    gdjs.registerRuntimeScenePausedCallback(() => setMobileControlsScene(null));
+  }
+  if (gdjs.registerRuntimeSceneResumedCallback) {
+    gdjs.registerRuntimeSceneResumedCallback(setMobileControlsScene);
+  }
+  if (gdjs.registerRuntimeSceneUnloadingCallback) {
+    gdjs.registerRuntimeSceneUnloadingCallback(() => setMobileControlsScene(null));
+  }
 })();

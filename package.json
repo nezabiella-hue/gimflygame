@@ -8,12 +8,13 @@
     "build:dist": "node scripts/build-dist.mjs",
     "audit:dist": "node scripts/audit-dist.mjs",
     "export:sprite-gifs": "node scripts/export-sprite-gifs.mjs",
-    "verify:controls": "node scripts/verify-custom-controls.mjs",
+    "verify:controls": "node scripts/verify-custom-controls.mjs && node scripts/verify-mobile-controls.mjs",
     "verify:dist-controls": "node scripts/verify-custom-controls.mjs dist",
     "verify": "npm run verify:controls && npm run build && npm run verify:dist-controls",
     "preview:dist": "node scripts/local-preview-server.mjs 8010 dist",
     "smoke:http": "node scripts/http-smoke-dist.mjs http://127.0.0.1:8010",
-    "smoke:browser": "node scripts/browser-smoke-dist.mjs http://127.0.0.1:8010"
+    "smoke:browser": "node scripts/browser-smoke-dist.mjs http://127.0.0.1:8010",
+    "smoke:browser:mobile": "node scripts/browser-smoke-dist.mjs http://127.0.0.1:8010 mobile-landscape"
   },
   "dependencies": {
     "sharp": "0.35.4"

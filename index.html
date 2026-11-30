@@ -9,14 +9,36 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <meta name="theme-color" content="#000000" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <link rel="stylesheet" href="mobile-controls.css" />
 
 	<style>
+		html,
 		body {
 			margin: 0;
 			padding: 0;
+			width: 100%;
+			height: 100%;
 			background-color: #000000;
             overflow: hidden;
+			overscroll-behavior: none;
+		}
+        body {
+            position: fixed;
+            inset: 0;
+            min-height: 100%;
+            touch-action: none;
+		}
+        canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+        }
+        @supports (height: 100dvh) {
+            html,
+            body {
+                height: 100dvh;
+            }
 		}
         #canvasArea {
             margin-left: auto;
@@ -198,7 +220,53 @@
 </head>
 <body>
 
-    
+	<div id="mobile-game-ui" class="mobile-game-ui" aria-label="Touch game controls">
+		<div
+			id="rotate-device-gate"
+			class="rotate-device-gate"
+			role="dialog"
+			aria-modal="true"
+			aria-live="assertive"
+			hidden
+		>
+			<div class="rotate-device-card">
+				<div class="rotate-device-glyph" aria-hidden="true">
+					<span class="rotate-device-phone"></span>
+					<span class="rotate-device-arrow">&#8635;</span>
+				</div>
+				<p class="rotate-device-title">ROTATE YOUR DEVICE</p>
+				<p class="rotate-device-copy">This game is designed to be played horizontally.</p>
+			</div>
+		</div>
+
+		<div id="mobile-controls" class="mobile-controls" hidden>
+			<div class="mobile-control-cluster mobile-control-cluster--movement" aria-label="Movement controls">
+				<button class="mobile-control-button mobile-control-button--utility mobile-control-button--use" type="button" data-mobile-action="interact" aria-label="Down or interact">
+					<span class="mobile-control-label">USE</span><span class="mobile-control-icon" aria-hidden="true">&#9660;</span>
+				</button>
+				<button class="mobile-control-button mobile-control-button--direction mobile-control-button--left" type="button" data-mobile-action="left" aria-label="Move left">
+					<span class="mobile-control-icon" aria-hidden="true">&#9664;</span>
+				</button>
+				<button class="mobile-control-button mobile-control-button--direction mobile-control-button--right" type="button" data-mobile-action="right" aria-label="Move right">
+					<span class="mobile-control-icon" aria-hidden="true">&#9654;</span>
+				</button>
+			</div>
+
+			<div class="mobile-control-cluster mobile-control-cluster--actions" aria-label="Action controls">
+				<button class="mobile-control-button mobile-control-button--utility" type="button" data-mobile-action="heal" aria-label="Heal">HEAL</button>
+				<button class="mobile-control-button mobile-control-button--utility" type="button" data-mobile-action="slam" aria-label="Ground slam">SLAM</button>
+				<button class="mobile-control-button" type="button" data-mobile-action="fireball" aria-label="Fireball">FIRE</button>
+				<button class="mobile-control-button" type="button" data-mobile-action="dash" aria-label="Dash">DASH</button>
+				<button class="mobile-control-button mobile-control-button--primary" type="button" data-mobile-action="melee" aria-label="Melee attack">HIT</button>
+				<button class="mobile-control-button mobile-control-button--primary mobile-control-button--jump" type="button" data-mobile-action="jump" aria-label="Jump">JUMP</button>
+			</div>
+
+			<button class="mobile-control-button mobile-control-button--pause" type="button" data-mobile-action="pause" aria-label="Pause game">
+				<span aria-hidden="true">II</span>
+			</button>
+		</div>
+	</div>
+
 	<script>
 
     (function() {

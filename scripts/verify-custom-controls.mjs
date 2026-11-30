@@ -75,6 +75,10 @@ const expectedStory =
 const level1 = gdjs.projectData.layouts.find((layout) => layout.name === "TemplateLevel1");
 const storyObject = level1.objects.find((object) => object.name === "Instructions1");
 const storyInstance = level1.instances.find((instance) => instance.name === "Instructions1");
+const controlsObject = level1.objects.find((object) => object.name === "ControlInstructions");
+const controlsInstance = level1.instances.find(
+  (instance) => instance.name === "ControlInstructions"
+);
 if (storyObject.string !== expectedStory || storyObject.content.text !== expectedStory) {
   throw new Error("The story plaque copy was not applied to TemplateLevel1.");
 }
@@ -85,6 +89,22 @@ if (
   storyInstance.zOrder !== 200
 ) {
   throw new Error("The story copy is not positioned above the starting-area tree.");
+}
+if (
+  !controlsObject ||
+  !controlsObject.string.startsWith("CONTROL RUNES\nA/D: MOVE") ||
+  controlsObject.content.text !== controlsObject.string
+) {
+  throw new Error("The desktop control-rune sign copy was not added to Level 1.");
+}
+if (
+  !controlsInstance ||
+  controlsInstance.x !== 28 ||
+  controlsInstance.y !== 204 ||
+  controlsInstance.width !== 196 ||
+  controlsInstance.zOrder !== 202
+) {
+  throw new Error("The control-rune sign is not positioned beside the story plaque.");
 }
 for (const sceneName of ["Template", "StarterLevel"]) {
   const layout = gdjs.projectData.layouts.find((candidate) => candidate.name === sceneName);
@@ -108,11 +128,13 @@ for (const callback of sceneLoadedCallbacks) {
   });
 }
 if (
-  plaqueRenderObjects.length !== 1 ||
+  plaqueRenderObjects.length !== 2 ||
   plaqueRenderObjects[0][0].name !== "NeoAztecStoryPlaque" ||
-  plaqueRenderObjects[0][1] !== 199
+  plaqueRenderObjects[0][1] !== 199 ||
+  plaqueRenderObjects[1][0].name !== "NeoAztecControlInstructionsPlaque" ||
+  plaqueRenderObjects[1][1] !== 201
 ) {
-  throw new Error("The native-styled story plaque was not added behind its text.");
+  throw new Error("The native-styled story and control plaques were not added correctly.");
 }
 
 const inputManager = {
@@ -177,4 +199,4 @@ if (html.indexOf("applyCustomControlProjectData") > html.indexOf("new gdjs.Runti
 console.log("Custom-control verification passed.");
 console.log("Mappings: Shift = dash, Ctrl = ground slam.");
 console.log("Mouse bridges: left = melee, right = fireball.");
-console.log("Story plaque, removed controls text, and index integration verified.");
+console.log("Story/control plaques, removed old text, and index integration verified.");
